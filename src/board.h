@@ -33,5 +33,6 @@ Battery readBattery();
 bool probeI2c(uint8_t address);
 void beginBacklight();
 void setBrightness(uint8_t percent);
+bool prepareWake();
 [[noreturn]] void enterDeepSleep();
 }

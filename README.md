@@ -1,61 +1,56 @@
-<p align="center"><img src="docs/flame.png" width="86" alt="Ember"></p>
-<h1 align="center">E M B E R</h1>
-<p align="center"><b>Пиксельная прошивка для LILYGO T‑Embed CC1101</b></p>
+<p align="center"><img src="docs/flame.png" width="72" alt="Ember"></p>
+<h1 align="center">Ember</h1>
+<p align="center">Pixel firmware for the LILYGO T-Embed CC1101 · ESP32-S3 · 16 MB flash</p>
 <p align="center">
-  <a href="https://kitrochii.github.io/ember-t-embed/"><img alt="Установить через USB" src="https://img.shields.io/badge/USB-Web%20Flasher-ff9a1e?style=for-the-badge"></a>
-  <a href="https://github.com/kitrochii/ember-t-embed/releases/latest"><img alt="Релиз 0.3.2" src="https://img.shields.io/badge/Ember-v0.3.2-ff9a1e?style=for-the-badge"></a>
-  <a href="LICENSE"><img alt="AGPL-3.0" src="https://img.shields.io/badge/license-AGPL%203.0-39352e?style=for-the-badge"></a>
+  <a href="https://kitrochii.github.io/ember-t-embed/"><b>Flash via USB</b></a> ·
+  <a href="https://github.com/kitrochii/ember-t-embed/releases/latest/download/Ember-T-Embed-CC1101-Launcher.bin">Download for Launcher</a> ·
+  <a href="https://github.com/kitrochii/ember-t-embed/releases">Releases</a>
 </p>
 
-<p align="center">
-  <a href="https://kitrochii.github.io/ember-t-embed/"><b>Установить из браузера</b></a> ·
-  <a href="https://github.com/kitrochii/ember-t-embed/releases/latest/download/Ember-T-Embed-CC1101-Launcher.bin"><b>Скачать для Launcher</b></a> ·
-  <a href="#установка">Сборка и установка</a>
-</p>
-
-На главном экране живёт огонёк. Нажми энкодер, чтобы перейти к приложениям: от графика уровня радиосигнала до запуска JavaScript с карты памяти. В верхней строке видны заряд батареи и состояние **Wi‑Fi** и **BLE**. После сканирования модуль выключается, а результаты остаются на экране.
-
-## Экраны
-
-| Главный экран | Меню |
+| Home | Apps |
 |:---:|:---:|
-| ![Огонёк](docs/home.gif) | ![Меню](docs/menu.png) |
-| **Wi-Fi включён** | **BLE включён** |
-| ![Wi-Fi](docs/wifi.png) | ![Bluetooth](docs/ble.png) |
-| **Цвет кольца** | **Секундомер** |
-| ![LED](docs/ring.png) | ![Секундомер](docs/timer.png) |
+| ![Animated flame](docs/home.gif) | ![Scrolling menu](docs/menu.gif) |
+| **LED ring** | **Stopwatch** |
+| ![LED colors](docs/ring.gif) | ![Stopwatch](docs/timer.gif) |
 
-Превью 320×170 получены из кода интерфейса с программной имитацией дисплея. Меню на английском. Сборка проверена в PlatformIO; испытаний на физической плате не было.
+These 320 × 170 previews were rendered from the UI code using a simulated display.
 
-## Приложения
+## Install
 
-Это частичный перенос. Нет полной совместимости с Bruce, его WebUI, протоколом дистанционного управления, каталогом приложений и API скриптов. Радиомонитор и ИК-приёмник работают только на приём.
+Use the **T-Embed CC1101 with 16 MB flash**. The original T-Embed has a different pinout.
 
-| Приложение | Что работает |
+- **Browser:** Connect a USB data cable, open the [flasher](https://kitrochii.github.io/ember-t-embed/) in desktop Chrome or Edge, click **Flash via USB**, select the ESP32-S3 port and confirm installation.
+- **Launcher:** Copy the [app image](firmware/Ember-T-Embed-CC1101-Launcher.bin) to microSD, then select **Launcher → SD → file → Install**.
+- **Manual USB:** Write the [full image](firmware/Ember-T-Embed-CC1101-USB.bin) at `0x0`. Both USB methods replace the bootloader, partition table and saved settings. Back up anything you need first.
+
+If the port is missing, close any serial monitor. Hold the dial (BOOT) while plugging in USB, then release it and select the port again.
+
+## Controls
+
+Turn the dial to navigate, press to select, and tap **Back** to return. The status bar shows battery charge and the current Wi-Fi and BLE states. Both radios turn off after a scan; results stay on screen.
+
+**Deep sleep:** Hold Back for 1.5 seconds, then release it when prompted. Press Back again to wake. Version 0.3.3 switches to the board's EXT1 wake source on GPIO 6 and checks it before blanking the screen. The build has been verified; wake-up on physical hardware is still unconfirmed.
+
+## Apps
+
+| App | Features |
 |---|---|
-| **Sub-GHz** | График RSSI и пиковый уровень на 315, 433.92, 868.35 и 915 МГц. Энкодер меняет частоту, нажатие сбрасывает график. Измеряется уровень сигнала, без декодирования пакетов. |
-| **Wi-Fi** | Пассивный обзор видимых сетей 2.4 ГГц: SSID, канал, RSSI. Отображается до 32 самых сильных сетей. |
-| **Bluetooth** | Пассивный обзор BLE: имя или адрес из объявления и RSSI. До 32 устройств, без подключения к ним. |
-| **Infrared** | Приём полных кадров NEC с проверкой инверсии команды. Отображаются байты адреса, команда и счётчик. Короткие кадры повтора не учитываются. |
-| **NFC** | Поднеси метку ISO 14443-A и нажми OK. Показывает ATQA, SAK и длину UID. |
-| **Files** | microSD FAT32. До 128 записей на папку; `+` означает, что список обрезан. Открой файл, кроме `.js`, и нажми OK. Поворот листает по 64 байта, OK переключает ASCII и HEX. Для файлов длиной 1–64 байта без нулевых байтов доступен третий режим — QR. |
-| **Sound meter** | Пиковый уровень с микрофона в dBFS, без сохранения звука. OK сбрасывает максимум. |
-| **LED ring** | Поворот меняет цвет восьми светодиодов, OK выключает, Back оставляет выбранный цвет до сна. |
-| **Stopwatch** | OK запускает и ставит на паузу. Поворот на паузе сбрасывает время. После выхода отсчёт продолжается. |
-| **I2C scanner** | Адреса ответивших устройств 0x08–0x77. Названия соответствуют штатным адресам платы. |
-| **JavaScript** | Запуск `.js` с microSD через Micro QuickJS 0.0.6. Вывод и ошибки видны в консоли на экране. |
-| **Diagnostics** | Проверка отклика PN532 по I²C, счётчик фронтов IR-приёмника, напряжение аккумулятора и свободная память. |
-| **Settings** | Яркость с предпросмотром и реверс энкодера. Подтверждённые значения сохраняются после перезагрузки. |
+| Sub-GHz | Live RSSI and peak on 315, 433.92, 868.35 and 915 MHz. Turn to tune, press to clear. |
+| Infrared | Receive NEC frames, check the inverted command byte and display the address, command and frame count. |
+| NFC | Press the dial near an ISO 14443-A tag to show ATQA, SAK and UID length. |
+| Wi-Fi / BLE | Passive 2.4 GHz network and BLE advertisement scans, up to 32 entries each. |
+| Files | Browse FAT32 microSD, up to 128 entries per directory. View non-script files in 64-byte ASCII or hex pages. QR mode supports 1–64 bytes without embedded NULs. |
+| JavaScript | Run `.js` files from microSD and scroll through console output. |
+| Sound meter | Live microphone peak in dBFS. Press to reset the peak. No audio is stored. |
+| LED ring | Turn to change color, press to switch off, tap Back to keep the current color until sleep. |
+| Stopwatch | Press to start or pause. Turn while paused to reset. Timing continues outside the app. |
+| I2C scanner | List responding addresses from `0x08` to `0x77`. Labels reflect the stock board layout. |
+| Diagnostics | PN532 acknowledgment, IR edge count, battery voltage and free heap. |
+| Settings | Preview and save brightness or reverse the dial direction. |
 
-## Управление
+## Scripts
 
-Поверни энкодер для выбора, нажми его для открытия. Кнопка **Back** возвращает на уровень выше, а при настройке яркости отменяет предпросмотр.
-
-Чтобы выключить устройство, **удерживай Back примерно 1,5 секунды** до надписи `Release Back to sleep`, затем отпусти кнопку. Для пробуждения снова нажми **Back**.
-
-## JavaScript
-
-Положи `.js` в папку `/interpreter` на microSD и открой **JavaScript**. Если папки нет, откроется корень карты. Выбери файл и нажми **OK** на экране его свойств. В консоли энкодер прокручивает вывод, **OK** запускает файл повторно, **Back** останавливает выполняющийся скрипт.
+Save a `.js` file in `/interpreter` on microSD. Open **JavaScript**, select the file and press the dial to run it. Press again to rerun or tap Back to stop.
 
 ```js
 print("Ember");
@@ -64,28 +59,17 @@ delay(500);
 print("Done");
 ```
 
-Файл — до 16 КиБ, память интерпретатора — 64 КиБ, запуск — до 8 секунд. Стандартная библиотека включает `Math` и `JSON`; API модулей Bruce (`require(...)`) не реализован.
+Micro QuickJS 0.0.6 limits: 16 KiB source, 64 KiB interpreter memory and 8 seconds per run. `Math` and `JSON` are available. Ember does not implement Bruce's module API, WebUI or remote protocol.
 
-## Установка
+## Build
 
-Плата: **LilyGO T‑Embed CC1101 с 16 МБ flash**. Обычная T‑Embed без CC1101 имеет другую распиновку.
-
-**Из браузера:** подключи плату USB-кабелем с передачей данных. Открой [Ember Web Flasher](https://kitrochii.github.io/ember-t-embed/) в Chrome или Edge на компьютере, нажми «Установить по USB», выбери порт ESP32‑S3 и подтверди Install. Используется полный USB-образ.
-
-- **USB:** [полный образ](firmware/Ember-T-Embed-CC1101-USB.bin). В прошивальщике ESP32‑S3 укажи адрес **`0x0`**. Заменяет загрузчик и таблицу разделов, сбрасывает настройки NVS. Предварительно сохрани нужные данные.
-- **M5Stack Launcher:** [только приложение](firmware/Ember-T-Embed-CC1101-Launcher.bin). Скопируй на microSD, выбери файл в Launcher → SD → Install. Не записывай этот файл по адресу `0x0`.
-
-### Сборка через PlatformIO
-
-```powershell
+```sh
 python -m pip install platformio
 python -m platformio run
 python -m platformio run -t upload
 ```
 
-При нескольких COM-портах укажи порт устройства через `--upload-port COMx`. Если автопереход в загрузчик не срабатывает, зажми энкодер (BOOT) при подключении USB, затем отпусти.
-
-Если на Windows линковщик не может создать `firmware.map` из-за кириллицы в пути проекта, укажи каталог сборки с ASCII-путём и повтори команду:
+Use `--upload-port COMx` to select a specific port. On Windows, if the linker cannot write `firmware.map`, choose an ASCII-only build path. The packaging script uses the default PlatformIO packages directory.
 
 ```powershell
 $env:PLATFORMIO_BUILD_DIR = "$env:LOCALAPPDATA\Temp\ember-build"
@@ -93,16 +77,12 @@ python -m platformio run
 .\tools\package.ps1
 ```
 
-Для разработки: `src/board.cpp` — энкодер, питание и батарея; `src/radio.cpp` — работа с CC1101; `src/ui.cpp` — отрисовка; `src/main.cpp` — экраны, состояние и приложения.
+The generated QuickJS headers are included. To regenerate them, install a host C compiler and run `python tools/generate_js_headers.py <path-to-mquickjs-0.0.6>`.
 
-Заголовки таблиц Micro QuickJS уже включены в проект. Если меняешь набор функций JS, их можно пересобрать командой `python tools/generate_js_headers.py <путь к mquickjs 0.0.6>` с установленным C-компилятором для компьютера. Лицензия движка: [MQUICKJS-LICENSE](include/MQUICKJS-LICENSE).
+GitHub Pages serves the root of `main`. The [flasher](index.html) uses [ESP Web Tools](https://github.com/esphome/esp-web-tools) and the [USB manifest](firmware/manifest.json). For local testing, run `python -m http.server 8000 --bind 127.0.0.1` and open `http://127.0.0.1:8000/`.
 
-## Сайт и прошивальщик
+## Credits
 
-GitHub Pages публикует корень `main`. [Страница](index.html) использует [ESP Web Tools](https://github.com/esphome/esp-web-tools) и [манифест](firmware/manifest.json) для записи USB-образа. Локальный запуск: `python -m http.server 8000 --bind 127.0.0.1`, затем `http://127.0.0.1:8000/`.
+Based on Amber 0.2.1, with board and encoder support adapted from [Bruce 1.17](https://github.com/BruceDevices/firmware/tree/2b6ba4d490bfcf94ce2574c6154537dbd5838c3d). Board pinout, microphone configuration and wake source follow [LILYGO's T-Embed CC1101 reference](https://github.com/Xinyuan-LilyGO/T-Embed-CC1101).
 
-## Происхождение
-
-В основе — Amber 0.2.1. Аппаратный слой адаптирован из [Bruce 1.17](https://github.com/BruceDevices/firmware/tree/2b6ba4d490bfcf94ce2574c6154537dbd5838c3d): подключение периферии T‑Embed CC1101 и HAL энкодера. Для распиновки и параметров микрофона использована [документация LilyGO](https://github.com/Xinyuan-LilyGO/T-Embed-CC1101).
-
-Лицензия: [AGPL‑3.0](LICENSE).
+[AGPL-3.0](LICENSE) · [Micro QuickJS license](include/MQUICKJS-LICENSE)

@@ -79,13 +79,6 @@ board::BackAction readBack(uint32_t now) {
     return backStarted && heldUntil - backDownAt >= sleepHoldMs ? BackAction::Armed : BackAction::None;
 }
 
-void holdLowInSleep(gpio_num_t pin) {
-    rtc_gpio_init(pin);
-    rtc_gpio_set_level(pin, 0);
-    rtc_gpio_set_direction(pin, RTC_GPIO_MODE_OUTPUT_ONLY);
-    rtc_gpio_hold_en(pin);
-}
-
 int readRegister(uint8_t address, uint8_t reg, uint8_t length) {
     if (!i2cReady) return -1;
     Wire.beginTransmission(address);
@@ -100,17 +93,20 @@ int readRegister(uint8_t address, uint8_t reg, uint8_t length) {
 
 namespace board {
 void begin() {
-    rtc_gpio_deinit(backPin);
-    for (gpio_num_t pin : {power, static_cast<gpio_num_t>(backlight)}) {
+    // Release the wake pad and any RTC holds left by an older installation.
+    for (gpio_num_t pin : {backPin, power, static_cast<gpio_num_t>(backlight)}) {
         rtc_gpio_hold_dis(pin);
         rtc_gpio_deinit(pin);
     }
-    pinMode(power, OUTPUT);
-    digitalWrite(power, HIGH);
+    pinMode(backlight, OUTPUT);
+    digitalWrite(backlight, LOW);
     for (uint8_t pin : {radioSelect, sdSelect, uint8_t(TFT_CS)}) {
         pinMode(pin, OUTPUT);
         digitalWrite(pin, HIGH);
     }
+    pinMode(power, OUTPUT);
+    digitalWrite(power, HIGH);
+    delay(120);  // Let the rail settle before SPI reset and I2C probing.
     pinMode(irRx, INPUT_PULLUP);
     selectButton.begin();
     backButton.begin();
@@ -159,15 +155,30 @@ void setBrightness(uint8_t percent) {
     ledcWrite(pwmChannel, percent * 255 / 100);
 }
 
+bool prepareWake() {
+    // T-Embed CC1101 factory firmware uses EXT1 on the active-low user key.
+    // Keep RTC pull-up power available while the peripheral rail is off.
+    if (rtc_gpio_init(backPin) == ESP_OK &&
+        rtc_gpio_set_direction(backPin, RTC_GPIO_MODE_INPUT_ONLY) == ESP_OK &&
+        rtc_gpio_pulldown_dis(backPin) == ESP_OK &&
+        rtc_gpio_pullup_en(backPin) == ESP_OK &&
+        esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON) == ESP_OK &&
+        esp_sleep_enable_ext1_wakeup(1ULL << backPin, ESP_EXT1_WAKEUP_ANY_LOW) == ESP_OK) {
+        delay(30);
+        if (rtc_gpio_get_level(backPin)) return true;
+    }
+    esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_EXT1);
+    esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_AUTO);
+    rtc_gpio_deinit(backPin);
+    backButton.begin();
+    return false;
+}
+
 [[noreturn]] void enterDeepSleep() {
-    // EXT0 is active-low and level-sensitive; the gesture completes on release.
-    ESP_ERROR_CHECK(rtc_gpio_pullup_en(backPin));
-    ESP_ERROR_CHECK(rtc_gpio_pulldown_dis(backPin));
-    ESP_ERROR_CHECK(esp_sleep_enable_ext0_wakeup(backPin, 0));
     ledcDetachPin(backlight);
+    pinMode(backlight, OUTPUT);
+    digitalWrite(backlight, LOW);
     digitalWrite(power, LOW);
-    holdLowInSleep(static_cast<gpio_num_t>(backlight));
-    holdLowInSleep(power);
     esp_deep_sleep_start();
 }
 }

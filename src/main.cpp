@@ -740,16 +740,24 @@ void drawSettings() {
               12, 111, 2, ui::muted);
 }
 
-[[noreturn]] void sleepDevice() {
+void sleepDevice() {
+    sleepRequested = sleepArmed = false;
+    if (!board::prepareWake()) {
+        frame("Release Back and try again");
+        ui::label("Sleep cancelled", 24, 58, 4);
+        ui::flush();
+        delay(1100);
+        dirty = true;
+        return;
+    }
     if (micActive) sensors::endMic();
     if (ring) sensors::setRing(0,0,0);
     radio.sleep();
     stopWifi();
     ble::stop();
     if (mounted) SD.end();
-    ui::display.writecommand(TFT_DISPOFF);
-    ui::display.writecommand(TFT_SLPIN);
     board::setBrightness(0);
+    ui::display.writecommand(TFT_SLPIN);
     delay(120);
     board::enterDeepSleep();
 }
@@ -757,7 +765,8 @@ void drawSettings() {
 void render(uint32_t now) {
     if (sleepArmed) {
         frame("Release Back to sleep");
-        ui::label("Deep sleep ready", 24, 58, 4, ui::amber);
+        ui::label("Deep sleep ready", 24, 48, 4, ui::amber);
+        ui::label("Press Back again to wake", 24, 96);
         ui::flush();
         return;
     }
@@ -840,7 +849,7 @@ void render(uint32_t now) {
         case Page::Settings: drawSettings(); break;
         case Page::About:
             frame("Back: menu");
-            ui::label("EMBER 0.3.2", 12, 38, 4, ui::amber);
+            ui::label("EMBER 0.3.3", 12, 38, 4, ui::amber);
             ui::label("LilyGO T-Embed CC1101 / ESP32-S3", 12, 68);
             ui::label("Hardware layer adapted from Bruce 1.17", 12, 89);
             ui::label("AGPL-3.0 / see LICENSE", 12, 111, 2, ui::muted);
@@ -863,8 +872,9 @@ void setup() {
     savedBrightness = brightness;
     ui::begin();
     board::beginBacklight();
-    board::setBrightness(brightnessLevels[brightness]);
     battery = board::readBattery();
+    render(millis());
+    board::setBrightness(brightnessLevels[brightness]);
 }
 
 void loop() {
@@ -877,7 +887,10 @@ void loop() {
         if (input.select) select();
         else if (input.steps) move(reverseDial ? -input.steps : input.steps);
     }
-    if (sleepRequested) sleepDevice();
+    if (sleepRequested) {
+        sleepDevice();
+        return;
+    }
     dirty |= backTapped || input.select || input.steps != 0;
 
     static uint32_t batteryAt = 0;

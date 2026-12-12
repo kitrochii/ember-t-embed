@@ -1,25 +1,33 @@
-const screens = [
-  ["home.gif", "Главный экран"], ["menu.png", "Меню"], ["wifi.png", "Wi-Fi"],
-  ["ble.png", "Bluetooth"], ["ring.png", "Подсветка"], ["timer.png", "Секундомер"]
+const previews = [
+  ["home", "Home"], ["menu", "Apps"], ["ring", "LED ring"], ["timer", "Stopwatch"]
 ];
-let turn = 0;
-function rotate(delta) {
-  turn += delta;
-  const index = ((turn % screens.length) + screens.length) % screens.length;
-  const [file, name] = screens[index];
-  const screen = document.querySelector("#screen");
-  screen.src = `docs/${file}`;
-  screen.alt = name;
-  document.querySelector("#caption").textContent = `0${index+1} / 06 · ${name}`;
-  document.querySelector(".dial i").style.transform = `rotate(${turn * 60}deg)`;
+const screen = document.querySelector("#screen");
+let index = 0;
+function show(delta) {
+  index = (index + delta + previews.length) % previews.length;
+  const [file, name] = previews[index];
+  screen.src = `docs/${file}.gif`;
+  screen.alt = `Ember: ${name}`;
+  document.querySelector("output").textContent = name;
 }
-document.querySelector("#prev").onclick = () => rotate(-1);
-document.querySelector("#next").onclick = document.querySelector(".dial").onclick = () => rotate(1);
+document.querySelector("#prev").onclick = () => show(-1);
+document.querySelector("#next").onclick = () => show(1);
+document.addEventListener("keydown", event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || document.querySelector("esp-web-install-dialog")) return;
+  if (event.key === "ArrowLeft") show(-1);
+  if (event.key === "ArrowRight") show(1);
+});
+let start;
+screen.addEventListener("touchstart", e => { start = e.touches[0].clientX; }, { passive: true });
+screen.addEventListener("touchend", e => {
+  const dx = e.changedTouches[0].clientX - start;
+  if (Math.abs(dx) > 45) show(dx < 0 ? 1 : -1);
+});
 
 try {
   await import("https://cdn.jsdelivr.net/npm/esp-web-tools@10.5.2/dist/web/install-button.js");
-  document.querySelector(".primary").disabled = false;
+  document.querySelector("#flash").disabled = false;
 } catch {
   document.querySelector("esp-web-install-button").textContent =
-    "Не удалось загрузить USB‑установщик. Обнови страницу или скачай полный образ ниже.";
+    "USB installer unavailable. Reload the page or download a .bin file.";
 }

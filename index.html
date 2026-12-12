@@ -1,65 +1,39 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#141311">
-  <title>Ember — прошивка для LILYGO T-Embed CC1101</title>
-  <meta name="description" content="Установи Ember на LILYGO T-Embed CC1101 через USB прямо в браузере или скачай образ для Launcher.">
+  <meta name="theme-color" content="#141414">
+  <title>Ember — T-Embed CC1101 Flasher</title>
   <link rel="icon" href="docs/flame.png">
-  <link rel="stylesheet" href="docs/site.css">
-  <script type="module" src="docs/site.js"></script>
+  <link rel="stylesheet" href="docs/site.css?v=033">
+  <script type="module" src="docs/site.js?v=033"></script>
 </head>
 <body>
-  <header>
-    <a class="brand" href="./"><img src="docs/flame.png" alt=""> EMBER</a>
-    <nav><a href="#guide">Инструкция</a><a href="https://github.com/kitrochii/ember-t-embed">GitHub ↗</a></nav>
-  </header>
   <main>
-    <section class="hero">
-      <div class="intro">
-        <div class="meta"><span>v0.3.2</span> LILYGO T-EMBED CC1101</div>
-        <h1 aria-label="Ember">
-          <svg viewBox="0 0 33 7" fill="currentColor" aria-hidden="true">
-            <path d="M0 0h5v1H2v2h3v1H2v2h3v1H0zM6 0h2v1h1v1h1V1h1V0h2v7h-2V3h-1v1H9V3H8v4H6z"/>
-            <path fill-rule="evenodd" d="M14 0h5v1h1v2h-1v1h1v2h-1v1h-5zM16 1v2h2V1zM16 4v2h2V4zM21 0h5v1h-3v2h3v1h-3v2h3v1h-5zM27 0h5v1h1v3h-2v1h1v1h1v1h-2V6h-1V5h-1v2h-2zM29 1v2h2V1z"/>
-          </svg>
-        </h1>
-        <p>Пиксельная прошивка для твоего T‑Embed. Измеряй радиосигнал, проверяй пульты и запускай скрипты с&nbsp;microSD.</p>
-        <div class="actions">
-          <esp-web-install-button manifest="firmware/manifest.json">
-            <button slot="activate" class="primary" disabled>Установить по USB →</button>
-            <span slot="unsupported">Для USB открой сайт в Chrome или Edge на компьютере.</span>
-            <span slot="not-allowed">Для USB нужна защищённая страница HTTPS.</span>
-          </esp-web-install-button>
-          <a class="secondary" download href="firmware/Ember-T-Embed-CC1101-Launcher.bin">↓ Launcher .bin</a>
-        </div>
-        <small id="status" role="status">USB заменяет загрузчик, разметку и настройки. Только CC1101 с 16 МБ flash.</small>
-      </div>
-      <figure>
-        <div class="device">
-          <div class="screen"><img src="docs/home.gif" id="screen" alt="Главный экран Ember" width="320" height="170"></div>
-          <button class="dial" aria-label="Следующий экран"><i></i></button>
-        </div>
-        <figcaption>
-          <button id="prev" aria-label="Предыдущий экран">←</button>
-          <output id="caption">01 / 06 · Главный экран</output>
-          <button id="next" aria-label="Следующий экран">→</button>
-        </figcaption>
-      </figure>
-    </section>
-    <section id="guide">
-      <h2>Установка по USB</h2>
-      <ol>
-        <li><b>Подключи плату</b>Сохрани важные данные. Подключи T‑Embed кабелем USB‑C с передачей данных. Закрой монитор порта.</li>
-        <li><b>Выбери порт</b>В Chrome или Edge нажми «Установить по USB». Выбери порт ESP32‑S3 и подтверди установку Ember в окне Install.</li>
-        <li><b>Дождись перезапуска</b>Не отключай кабель до завершения записи. Когда появится огонёк, нажми на энкодер, чтобы открыть меню.</li>
-      </ol>
-      <details><summary>Плата не определяется?</summary><p>Отключи кабель, зажми энкодер (BOOT), подключи кабель и отпусти энкодер. Повтори выбор порта. После прошивки в режиме BOOT может потребоваться переподключение питания.</p></details>
-      <details><summary>Как установить через Launcher?</summary><p>Скопируй <a href="firmware/Ember-T-Embed-CC1101-Launcher.bin" download>Launcher.bin</a> на microSD. В Launcher открой SD, выбери файл и нажми Install. Для этого способа USB-образ не нужен.</p></details>
-      <details><summary>Где взять полный образ?</summary><p><a download href="firmware/Ember-T-Embed-CC1101-USB.bin">Скачать USB.bin</a> для ручной записи на ESP32‑S3 по адресу 0x0. Этот образ заменяет загрузчик, таблицу разделов и настройки устройства.</p></details>
-    </section>
+    <header>
+      <h1>Ember <span>v0.3.3</span></h1>
+      <a href="https://github.com/kitrochii/ember-t-embed">GitHub ↗</a>
+    </header>
+    <p>LILYGO T-Embed CC1101 · 16 MB</p>
+    <figure aria-label="Firmware previews">
+      <img id="screen" src="docs/home.gif" width="320" height="170" alt="Ember home screen">
+      <figcaption>
+        <button id="prev" aria-label="Previous preview">←</button>
+        <output>Home</output>
+        <button id="next" aria-label="Next preview">→</button>
+      </figcaption>
+    </figure>
+    <esp-web-install-button manifest="firmware/manifest.json?v=033">
+      <button slot="activate" id="flash" disabled>Flash via USB</button>
+      <span slot="unsupported">Open in desktop Chrome or Edge to flash via USB.</span>
+      <span slot="not-allowed">USB flashing requires HTTPS.</span>
+    </esp-web-install-button>
+    <small>USB replaces the bootloader, partitions and settings.</small>
+    <footer>
+      <a download href="firmware/Ember-T-Embed-CC1101-Launcher.bin?v=033">↓ Launcher .bin</a>
+      <a download href="firmware/Ember-T-Embed-CC1101-USB.bin?v=033">↓ Full .bin</a>
+    </footer>
   </main>
-  <footer><span>EMBER / AGPL-3.0</span><a href="https://github.com/kitrochii/ember-t-embed/releases">Все версии ↗</a></footer>
 </body>
 </html>
