@@ -1,0 +1,4 @@
+*.bin binary
+*.png binary
+*.gif binary
+include/*.h linguist-generated=true whitespace=-blank-at-eof
