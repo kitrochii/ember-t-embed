@@ -849,7 +849,7 @@ void render(uint32_t now) {
         case Page::Settings: drawSettings(); break;
         case Page::About:
             frame("Back: menu");
-            ui::label("EMBER 0.3.3", 12, 38, 4, ui::amber);
+            ui::label("EMBER 0.3.4", 12, 38, 4, ui::amber);
             ui::label("LilyGO T-Embed CC1101 / ESP32-S3", 12, 68);
             ui::label("Hardware layer adapted from Bruce 1.17", 12, 89);
             ui::label("AGPL-3.0 / see LICENSE", 12, 111, 2, ui::muted);

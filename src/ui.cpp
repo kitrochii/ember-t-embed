@@ -18,7 +18,7 @@ void begin() {
     display.init();
     display.setRotation(3);
     buffer.setColorDepth(16);
-    if (buffer.createSprite(width, 170)) draw = &buffer;
+    if (buffer.createSprite(width, height)) draw = &buffer;
     display.fillScreen(background);
 }
 
@@ -60,7 +60,9 @@ void frame(const char *hint, const board::Battery &battery, bool wifi, bool ble)
     draw->setTextSize(1);
     draw->setTextDatum(TL_DATUM);
     draw->setTextWrap(false);
-    draw->fillScreen(background);
+    // TFT_eSPI 2.5.43 fillScreen() uses the sprite's inherited 170x320
+    // panel size. Clear the full landscape canvas on both rendering paths.
+    draw->fillRect(0, 0, width, height, background);
     draw->fillRect(0, 0, width, 25, text);
     draw->drawFastHLine(0, 148, width, text);
     for (int i=0; i<2; ++i) {
