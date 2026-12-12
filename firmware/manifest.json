@@ -1,8 +1,8 @@
 {
   "name": "Ember · T-Embed CC1101",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "builds": [{
     "chipFamily": "ESP32-S3",
-    "parts": [{"path":"Ember-T-Embed-CC1101-USB.bin?v=034", "offset":0}]
+    "parts": [{"path":"Ember-T-Embed-CC1101-USB.bin?v=035", "offset":0}]
   }]
 }

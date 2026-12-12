@@ -6,7 +6,7 @@ let index = 0;
 function show(delta) {
   index = (index + delta + previews.length) % previews.length;
   const [file, name] = previews[index];
-  screen.src = `docs/${file}.gif`;
+  screen.src = `docs/${file}.gif?v=035`;
   screen.alt = `Ember: ${name}`;
   document.querySelector("output").textContent = name;
 }

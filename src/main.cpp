@@ -100,8 +100,8 @@ bool scriptsOnly = false;
 int fileItem = 0;
 
 constexpr size_t scriptLimit = 16 * 1024;
-constexpr int consoleRows = 32;
-constexpr size_t consoleWidth = 48;
+constexpr int consoleRows = 64;
+constexpr size_t consoleWidth = ui::columns;
 struct ScriptConsole {
     char lines[consoleRows][consoleWidth + 1]{};
     int current = 0;
@@ -261,7 +261,7 @@ void appendConsole(void *, const void *bytes, size_t size) {
     }
 }
 
-constexpr int visibleConsoleLines = 6;
+constexpr int visibleConsoleLines = 5;
 
 int consoleLineCount() {
     return console.count - (console.column == 0 ? 1 : 0);
@@ -355,9 +355,9 @@ void drawQR(esp_qrcode_handle_t qr) {
 
 void drawViewer() {
     char line[52];
-    snprintf(line,sizeof line,"%s %d/%u   OK: mode   Back: file",mode==Mode::Hex?"HEX":mode==Mode::QR?"QR":"TEXT",
-             block+1, unsigned(std::max(size_t(1),entries[fileItem].bytes)-1)/blockSize+1);
-    frame(mode==Mode::QR ? "OK: text    Back: file" : line);
+    snprintf(line,sizeof line,"%d/%u OK:mode",block+1,
+             unsigned(std::max(size_t(1),entries[fileItem].bytes)-1)/blockSize+1);
+    frame(mode==Mode::QR ? "OK:text  Back:file" : line);
     if (bytesRead<=0) {
         ui::label(bytesRead?"Card read error":"Empty file",12,65);
     } else if (mode==Mode::QR) {
@@ -366,23 +366,21 @@ void drawViewer() {
             ui::label("QR unavailable",12,65);
     } else if (mode==Mode::Hex) {
         for(int i=0;i<bytesRead;i+=8) {
-            int pos = snprintf(line,sizeof line,"%08X   ",block*blockSize+i);
-            for(int j=i;j<i+8 && j<bytesRead;j++) pos+=snprintf(line+pos,sizeof line-pos,"%02X ",content[j]);
-            ui::label(line,14,34+i/8*14,1);
+            // Uppercase hex has no descenders: 14 ink pixels in a 15 px row.
+            int pos = snprintf(line,sizeof line,"%08X ",unsigned(block)*blockSize+i);
+            for(int j=i;j<i+8 && j<bytesRead;j++) pos+=snprintf(line+pos,sizeof line-pos,"%02X",content[j]);
+            ui::label(line,10,26+i/8*15);
         }
     } else {
-        auto &v=ui::canvas();
-        v.setTextSize(2);
-        for(int i=0;i<bytesRead;i+=24) {
-            int n=std::min(bytesRead-i,24);
+        for(int i=0;i<bytesRead;i+=ui::columns) {
+            int n=std::min(bytesRead-i,ui::columns);
             for(int j=0;j<n;j++) {
                 uint8_t c=content[i+j];
                 line[j]=c>=32 && c<127?c:'.';
             }
             line[n]=0;
-            ui::label(line,12,49+i/24*26,1);
+            ui::label(line,12,49+i/ui::columns*26);
         }
-        v.setTextSize(1);
     }
 }
 
@@ -509,7 +507,7 @@ void select() {
         case Page::Infrared: irCount=0; break;
         case Page::Nfc:
             frame("Reading...");
-            ui::label("Hold tag near the antenna",12,70);
+            ui::label("Hold tag near antenna",12,70);
             ui::flush();
             tagStatus=sensors::scanTag();
             break;
@@ -609,23 +607,23 @@ void move(int delta) {
 }
 
 void drawRadio() {
-    frame("Turn: band    OK: restart    Back: menu");
+    frame("Turn:band  OK:reset");
     char caption[32];
     snprintf(caption, sizeof(caption), "%s MHz", channels[channel].name);
     char stats[32] = "";
     if (radioReady && samplesTaken)
-        snprintf(stats, sizeof(stats), "%d dBm   peak %d", rssi, peak);
-    ui::pairLine(30, caption, stats, 4);
+        snprintf(stats, sizeof(stats), "%d/%d dBm", rssi, peak);
+    ui::pairLine(34, caption, stats);
     if (!radioReady) {
-        ui::label("CC1101 unavailable. Press OK to retry.", 12, 79);
+        ui::label("No CC1101. OK:retry", 12, 79);
         return;
     }
     auto &view = ui::canvas();
     view.fillRoundRect(10, 59, 300, 82, 4, ui::panel);
     view.drawRect(10,59,300,82,ui::text);
-    for (int y : {69, 97, 125}) for(int x=50;x<305;x+=6) view.drawPixel(x,y,ui::text);
-    ui::label("-35", 15, 62, 1, ui::muted);
-    ui::label("-110", 15, 124, 1, ui::muted);
+    for (int y : {69, 97, 125}) for(int x=72;x<305;x+=6) view.drawPixel(x,y,ui::text);
+    ui::label("-35", 15, 63);
+    ui::label("-110", 15, 121);
     const int first = (sampleHead - samplesTaken + sampleCount) % sampleCount;
     for (int i = 0; i < samplesTaken; ++i) {
         const int value = samples[(first + i) % sampleCount];
@@ -635,29 +633,29 @@ void drawRadio() {
 }
 
 void drawWifi() {
-    frame("Turn: list    OK: rescan    Back: menu");
-    if (scan == Scan::Running) ui::label("Listening for 2.4 GHz beacons...", 12, 74);
-    else if (scan == Scan::Error) ui::label("Scan failed. Press OK to retry.", 12, 74);
-    else if (networks.empty()) ui::label("No visible networks found.", 12, 74);
+    frame("OK:rescan  Back:menu");
+    if (scan == Scan::Running) ui::label("Scanning 2.4 GHz...", 12, 74);
+    else if (scan == Scan::Error) ui::label("Scan failed. OK:retry", 12, 74);
+    else if (networks.empty()) ui::label("No networks found", 12, 74);
     else {
         const int top = (wifiItem / 4) * 4;
         char status[32];
         snprintf(status, sizeof(status), "%d / %u%s", wifiItem + 1, unsigned(networks.size()),
                  networksTruncated ? "+" : "");
-        ui::pairLine(29, "Nearby access points", status);
+        ui::pairLine(29, "Wi-Fi networks", status);
         for (int row = 0; row < 4 && top + row < int(networks.size()); ++row) {
             const auto &ap = networks[top + row];
-            snprintf(status, sizeof(status), "CH %d / %d dBm", ap.channel, ap.dbm);
+            snprintf(status, sizeof(status), "C%d %ddBm", ap.channel, ap.dbm);
             ui::row(49 + row * 24, ap.name.c_str(), status, top + row == wifiItem);
         }
     }
 }
 
 void drawBle() {
-    frame("Turn: list    OK: rescan    Back: menu");
-    if (bleStatus == ble::Status::Running) ui::label("Listening for BLE advertisements...", 12, 74);
-    else if (bleStatus == ble::Status::Error) ui::label("Scan failed. Press OK to retry.", 12, 74);
-    else if (devices.empty()) ui::label("No nearby BLE devices found.", 12, 74);
+    frame("OK:rescan  Back:menu");
+    if (bleStatus == ble::Status::Running) ui::label("Scanning for BLE...", 12, 74);
+    else if (bleStatus == ble::Status::Error) ui::label("Scan failed. OK:retry", 12, 74);
+    else if (devices.empty()) ui::label("No BLE devices found", 12, 74);
     else {
         char status[24];
         snprintf(status, sizeof(status), "%d / %u", bleItem + 1, unsigned(devices.size()));
@@ -672,15 +670,15 @@ void drawBle() {
 }
 
 void drawFiles() {
-    frame(scriptsOnly ? "Turn: scripts    OK: open    Back: up" : "Turn: list    OK: open    Back: up");
+    frame(scriptsOnly ? "Scripts  OK:open  Back:up" : "Files  OK:open  Back:up");
     if (!directoryOk) {
-        ui::label(mounted ? "Cannot open folder. OK: remount." : "No card mounted. OK: retry.", 12, 74);
+        ui::label(mounted ? "Folder error. OK:remount" : "No card. OK:retry", 12, 74);
         return;
     }
     const char *path = fileNotice.isEmpty() ? directory.c_str() : fileNotice.c_str();
     if (entries.empty()) {
         ui::clipped(path, 12, 29, 296);
-        ui::label(scriptsOnly ? "No .js files here. OK: refresh." : "Folder is empty. OK: refresh.", 12, 74);
+        ui::label(scriptsOnly ? "No scripts. OK:refresh" : "Empty folder. OK:refresh", 12, 74);
         return;
     }
     char status[24];
@@ -697,35 +695,34 @@ void drawFileInfo() {
     const auto &entry = entries[fileItem];
     char size[32];
     snprintf(size, sizeof(size), "%lu bytes", static_cast<unsigned long>(entry.bytes));
-    frame(isScript(entry.name) ? "OK: run script    Back: files" : "OK: view    Back: files");
+    frame(isScript(entry.name) ? "OK:run script  Back:files" : "OK:view  Back:files");
     ui::row(42, entry.name.c_str(), "", true);
     ui::label("Size", 12, 76);
-    ui::right(size, 308, 76, 2, ui::text);
+    ui::right(size, 308, 76);
     ui::clipped(directory.c_str(), 12, 104, 294, ui::muted);
 }
 
 void drawScript() {
-    frame(console.running ? "Back: stop" : "Turn: scroll    OK: rerun    Back: file");
+    frame(console.running ? "Back:stop" : "Turn:scroll  OK:rerun");
     ui::pairLine(29, entries[fileItem].name.c_str(), console.status);
-    ui::canvas().fillRoundRect(10, 52, 300, 88, 4, ui::panel);
     const int count = consoleLineCount();
-    if (!count) ui::label("No output", 18, 60, 1, ui::muted);
+    if (!count) ui::label("No output", 12, 60);
     const int first = (console.current - console.count + 1 + consoleRows) % consoleRows;
     for (int row = 0; row < visibleConsoleLines && console.top + row < count; ++row) {
         const int index = (first + console.top + row) % consoleRows;
-        ui::clipped(console.lines[index], 18, 60 + row * 12, 284, ui::text, 1);
+        ui::clipped(console.lines[index], 12, 51 + row*19, 296);
     }
 }
 
 void drawDiagnostics() {
-    frame("OK: recheck NFC    Back: menu");
+    frame("OK:check NFC  Back:menu");
     char value[32];
-    ui::row(35, "PN532 / I2C 0x24", nfcFound ? "ACK" : "No response", false);
-    snprintf(value, sizeof(value), "%lu edges / 200 ms", static_cast<unsigned long>(irRate));
-    ui::row(61, "IR receiver", value, false);
+    ui::row(35, "PN532", nfcFound ? "ACK" : "No response", false);
+    snprintf(value, sizeof(value), "%lu/200ms", static_cast<unsigned long>(irRate));
+    ui::row(61, "IR", value, false);
     if (battery.millivolts < 0) strcpy(value, "Unavailable");
     else snprintf(value, sizeof(value), "%d mV", battery.millivolts);
-    ui::row(87, "Battery voltage", value, false);
+    ui::row(87, "Battery", value, false);
     snprintf(value, sizeof(value), "%u KiB", unsigned(ESP.getFreeHeap() / 1024));
     ui::row(113, "Free heap", value, false);
 }
@@ -733,18 +730,17 @@ void drawDiagnostics() {
 void drawSettings() {
     char value[16];
     snprintf(value, sizeof(value), "%u%%", brightnessLevels[brightness]);
-    frame(editing ? "Turn: adjust    OK: save    Back: cancel" : "Turn: option    OK: edit / toggle    Back: menu");
-    ui::row(42, editing ? "Brightness (preview)" : "Brightness", value, setting == 0);
-    ui::row(71, "Encoder direction", reverseDial ? "Reverse" : "Normal", setting == 1);
-    ui::label(prefsReady ? "Settings are saved on the device." : "Storage unavailable: session only.",
-              12, 111, 2, ui::muted);
+    frame(editing ? "OK:save  Back:cancel" : "OK:change  Back:menu");
+    ui::row(42, "Brightness", value, setting == 0);
+    ui::row(71, "Dial direction", reverseDial ? "Reverse" : "Normal", setting == 1);
+    ui::label(editing ? "Turn to preview" : prefsReady ? "Device storage" : "Session only",12,111);
 }
 
 void sleepDevice() {
     sleepRequested = sleepArmed = false;
     if (!board::prepareWake()) {
-        frame("Release Back and try again");
-        ui::label("Sleep cancelled", 24, 58, 4);
+        frame("Release Back, retry");
+        ui::centeredPixels("Sleep cancelled",160,58,3,296);
         ui::flush();
         delay(1100);
         dirty = true;
@@ -765,64 +761,71 @@ void sleepDevice() {
 void render(uint32_t now) {
     if (sleepArmed) {
         frame("Release Back to sleep");
-        ui::label("Deep sleep ready", 24, 48, 4, ui::amber);
-        ui::label("Press Back again to wake", 24, 96);
+        ui::centeredPixels("Deep sleep ready",160,48,3,296);
+        ui::label("Press Back again to wake", 12, 96);
         ui::flush();
         return;
     }
     switch (page) {
         case Page::Home:
-            frame("OK: apps    Hold Back: sleep");
+            frame("OK:apps  Hold Back:sleep");
             ui::home(now);
             break;
         case Page::Menu:
-            frame("Turn: select    OK: open    Back: home");
+            frame("OK:open  Back:home");
             ui::menu(menuItem);
             break;
         case Page::Viewer: drawViewer(); break;
-        case Page::Nfc:
-            frame("OK: check tag    Back: menu");
-            ui::label("ISO 14443-A",12,43,4);
-            ui::clipped(tagStatus.c_str(),12,94,296);
+        case Page::Nfc: {
+            frame("OK:check tag  Back:menu");
+            ui::label("ISO 14443-A",12,39);
+            const int split = tagStatus.indexOf('\n');
+            if (split < 0) ui::clipped(tagStatus.c_str(),12,82,296);
+            else {
+                ui::clipped(tagStatus.substring(0,split).c_str(),12,76,296);
+                ui::clipped(tagStatus.c_str()+split+1,12,104,296);
+            }
             break;
+        }
         case Page::Infrared: {
-            frame("OK: clear    Back: menu");
+            frame("OK:clear  Back:menu");
             char msg[48];
-            if(!irCount) ui::label("Press a button on an NEC remote",12,70);
+            if(!irCount) ui::label("Press an NEC remote key",12,70);
             else {
                 snprintf(msg,sizeof msg,"Command  %02X",unsigned(irCode>>16)&255);
-                ui::label(msg,12,49,4);
-                snprintf(msg,sizeof msg,"Address bytes %02X %02X   /   Frames %u",
-                         unsigned(irCode)&255,unsigned(irCode>>8)&255,unsigned(irCount));
-                ui::label(msg,12,94);
+                ui::label(msg,12,42);
+                snprintf(msg,sizeof msg,"Address  %02X %02X",unsigned(irCode)&255,unsigned(irCode>>8)&255);
+                ui::label(msg,12,74);
+                snprintf(msg,sizeof msg,"Frames   %u",unsigned(irCount));
+                ui::label(msg,12,106);
             }
             break;
         }
         case Page::Ring:
-            frame("Turn: color    OK: off    Back: keep");
+            frame("OK:off  Back:keep");
             for(int i=0;i<4;i++) {
                 int idx = (ring+i+6)%7;
                 ui::row(36+26*i,colors[idx].name,idx==ring?(ringOk?"Selected":"Driver error"):"",idx==ring);
             }
             break;
         case Page::Mic: {
-            frame("OK: clear peak    Back: stop");
+            frame("OK:reset peak  Back:stop");
             if(!micActive) { ui::label("Microphone unavailable",12,70); break; }
             char msg[40];
             snprintf(msg,sizeof msg,"%d dBFS",level);
             char peakText[24];
             snprintf(peakText,sizeof peakText,"Peak: %d dBFS",maxLevel);
-            ui::pairLine(41,msg,peakText,4);
+            ui::pairLine(41,msg,peakText);
             for(int i=0;i<32;i++) {
                 if(i*3<level+96) ui::canvas().fillRect(16+i*9,85,7,32,ui::text);
                 else ui::canvas().drawRect(16+i*9,85,7,32,ui::text);
             }
-            ui::label("-96",16,126,1);
-            ui::right("0",304,126,1);
+            ui::label("-96",16,126);
+            ui::right("0",304,126);
             break;
         }
         case Page::Clock: {
-            frame(running?"OK: pause    Back: menu":"OK: start    Turn: reset    Back: menu");
+            frame(running?"OK:pause  Back:menu":"OK:start  Turn:reset");
             uint32_t t=elapsed+(running?now-started:0);
             char msg[32];
             snprintf(msg,sizeof msg,"%02lu:%02lu:%02lu.%lu",t/3600000UL,t/60000UL%60,t/1000UL%60,t/100UL%10);
@@ -830,7 +833,7 @@ void render(uint32_t now) {
             break;
         }
         case Page::Bus:
-            frame("Turn: list    OK: rescan    Back: menu");
+            frame("OK:rescan  Back:menu");
             if(!addressCount) ui::label("No devices found",12,68);
             for(int i=addressIndex/4*4;i<addressCount && i<addressIndex/4*4+4;i++) {
                 int a=addresses[i];
@@ -848,11 +851,11 @@ void render(uint32_t now) {
         case Page::Diagnostics: drawDiagnostics(); break;
         case Page::Settings: drawSettings(); break;
         case Page::About:
-            frame("Back: menu");
-            ui::label("EMBER 0.3.4", 12, 38, 4, ui::amber);
-            ui::label("LilyGO T-Embed CC1101 / ESP32-S3", 12, 68);
-            ui::label("Hardware layer adapted from Bruce 1.17", 12, 89);
-            ui::label("AGPL-3.0 / see LICENSE", 12, 111, 2, ui::muted);
+            frame("Back:menu");
+            ui::label("EMBER 0.3.5", 12, 38);
+            ui::label("LILYGO T-Embed CC1101", 12, 64);
+            ui::label("HAL based on Bruce 1.17", 12, 90);
+            ui::label("AGPL-3.0 / see LICENSE", 12, 116);
             break;
     }
     ui::flush();

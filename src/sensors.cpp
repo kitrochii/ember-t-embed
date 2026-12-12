@@ -144,7 +144,7 @@ String scanTag() {
         if (!r[7]) result = "No tag found";
         else if (r[3]>=8 && r[12]<=10 && r[3]>=8+r[12]) {
             char info[58];
-            snprintf(info,sizeof info,"ATQA %02X%02X    SAK %02X    UID length %u",
+            snprintf(info,sizeof info,"ATQA %02X%02X   SAK %02X\nUID length %u",
                      r[9],r[10],r[11],r[12]);
             result = info;
         }

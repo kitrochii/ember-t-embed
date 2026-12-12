@@ -22,37 +22,41 @@ void begin() {
     display.fillScreen(background);
 }
 
-void label(const char *value, int x, int y, int font, uint16_t color) {
+static void drawText(const char *value, int x, int y, int font, uint16_t color) {
     draw->setTextColor(color);
     draw->drawString(value, x, y, font);
 }
 
-void right(const char *value, int x, int y, int font, uint16_t color) {
-    label(value, x - draw->textWidth(value, font), y, font, color);
-}
-
-void clipped(const char *value, int x, int y, int pixels, uint16_t color, int font) {
+static void pixelsAt(const char *value, int x, int y, int pixels, uint16_t color, int scale) {
     // Built-in font is ASCII. Display unsupported characters as '?'.
     if (pixels <= 0) return;
-    char printable[81];
+    char printable[width/6+1];
+    const size_t limit = std::min(sizeof(printable)-1, size_t(pixels/(6*scale)));
+    if (!limit) return;
     size_t i = 0;
     const auto *p = reinterpret_cast<const uint8_t *>(value);
-    for (; *p && i < sizeof(printable) - 1; ++p) {
+    for (; *p && i < limit; ++p) {
         if ((*p & 0xC0) == 0x80) continue;
         printable[i++] = (*p >= 32 && *p <= 126) ? char(*p) : '?';
     }
     printable[i] = '\0';
-    if (*p || draw->textWidth(printable, font) > pixels) {
-        const int dots = draw->textWidth("...", font);
-        if (dots > pixels) return;
-        i = std::min(i, sizeof(printable) - 4);
-        printable[i] = '\0';
-        while (i && draw->textWidth(printable, font) + dots > pixels) {
-            printable[--i] = '\0';
-        }
-        strcat(printable, "...");
-    }
-    label(printable, x, y, font, color);
+    if (*p && i >= 3) memcpy(printable+i-3, "...", 3);
+    draw->setTextSize(scale);
+    drawText(printable, x, y, 1, color);
+    draw->setTextSize(1);
+}
+
+void clipped(const char *value, int x, int y, int pixels, uint16_t color) {
+    pixelsAt(value, x, y, std::min(width-x,pixels), color, bodyScale);
+}
+
+void label(const char *value, int x, int y, uint16_t color) {
+    clipped(value, x, y, width-x, color);
+}
+
+void right(const char *value, int x, int y) {
+    const int span = std::min(x, int(strlen(value))*cellWidth);
+    clipped(value, x-span, y, span);
 }
 
 void frame(const char *hint, const board::Battery &battery, bool wifi, bool ble) {
@@ -81,15 +85,13 @@ void frame(const char *hint, const board::Battery &battery, bool wifi, bool ble)
             }
             draw->fillCircle(x+8,17,2,background);
         }
-        label(i ? "BLE" : "Wi-Fi",x+22,4,2,background);
+        drawText(i ? "BLE" : "Wi-Fi",x+22,4,2,background);
         const int badge=x+(i?53:63);
         if (on) draw->fillRoundRect(badge,5,30,15,3,background);
         else draw->drawRoundRect(badge,5,30,15,3,background);
-        label(on?"ON":"OFF",badge+(on?9:6),9,1,on?text:background);
+        drawText(on?"ON":"OFF",badge+(on?9:6),9,1,on?text:background);
     }
-    int hintFont = draw->textWidth(hint, 2) <= 296 ? 2 : 1;
-    int inset = std::max(12, (width - draw->textWidth(hint, hintFont)) / 2);
-    clipped(hint, inset, hintFont == 2 ? 151 : 156, 296, text, hintFont);
+    centeredPixels(hint, width/2, 152, bodyScale, 300);
     draw->drawRect(287, 7, 19, 11, background);
     draw->fillRect(306, 10, 2, 5, background);
     char value[8] = "--";
@@ -97,8 +99,8 @@ void frame(const char *hint, const board::Battery &battery, bool wifi, bool ble)
         snprintf(value, sizeof(value), "%d%%", battery.percent);
         draw->fillRect(289, 9, battery.percent * 15 / 100, 7, background);
     }
-    right(value, 280, 5, 2, background);
-    if (battery.charging) label("+", 311, 5, 1, background);
+    drawText(value, 280-draw->textWidth(value,2), 5, 2, background);
+    if (battery.charging) drawText("+", 311, 5, 1, background);
 }
 
 void flush() {
@@ -106,34 +108,30 @@ void flush() {
     else display.endWrite();
 }
 
-void pairLine(int y, const char *name, const char *detail, int nameFont) {
-    const int detailWidth = std::min(154, int(draw->textWidth(detail, 2)));
-    const int available = 296 - detailWidth - 12;
-    if (nameFont == 4 && draw->textWidth(name, 4) > available) nameFont = 2;
-    clipped(name, 12, y, available, text, nameFont);
-    clipped(detail, 308-detailWidth, y + (nameFont == 4 ? 5 : 0), detailWidth, text);
+static void columnsAt(int x, int end, int y, const char *name, const char *detail, uint16_t color) {
+    const int span = end-x;
+    const int detailWidth = std::min(span-5*cellWidth, int(strlen(detail))*cellWidth);
+    const int gap = detailWidth ? cellWidth : 0;
+    clipped(name, x, y, span-detailWidth-gap, color);
+    clipped(detail, end-detailWidth, y, detailWidth, color);
+}
+
+void pairLine(int y, const char *name, const char *detail) {
+    columnsAt(12, 308, y, name, detail, text);
 }
 
 void centeredPixels(const char *value, int center, int y, int scale, int available) {
-    while (scale > 1 && draw->textWidth(value,1)*scale > available) --scale;
-    draw->setTextSize(scale);
-    const int span = std::min(available, int(draw->textWidth(value,1)));
-    clipped(value, center-span/2, y, span, text, 1);
-    draw->setTextSize(1);
+    const int natural = int(strlen(value))*6;
+    while (scale > bodyScale && natural*scale > available) --scale;
+    const int span = std::min(available, natural*scale);
+    pixelsAt(value, center-span/2, y, span, text, scale);
 }
 
 void row(int y, const char *name, const char *detail, bool selected) {
     const uint16_t color = selected ? background : text;
     draw->fillRoundRect(10, y, 300, 22, 4, selected ? amber : panel);
-    if (selected) label(">", 17, y + 3, 2, color);
-    constexpr int rowRight = 301;
-    constexpr int nameX = 32;
-    const int detailWidth = draw->textWidth(detail, 1);
-    constexpr int maxDetailWidth = 126;
-    const int detailX = rowRight - std::min(detailWidth, maxDetailWidth);
-    const int nameRight = *detail ? detailX - 10 : rowRight;
-    clipped(name, nameX, y + 3, nameRight - nameX, color);
-    clipped(detail, detailX, y + 7, rowRight-detailX, selected ? background : muted, 1);
+    if (selected) label(">", 15, y+4, color);
+    columnsAt(31, 303, y+4, name, detail, color);
 }
 
 void home(uint32_t now) {
@@ -301,10 +299,8 @@ void menu(int selected) {
                 break;
             case App::Count: break;
         }
-        draw->setTextSize(2);
-        clipped(appNames[i],47,y+6,222,color,1);
-        if(active) label(">",281,y+6,1,color);
-        draw->setTextSize(1);
+        clipped(appNames[i],47,y+6,222,color);
+        if(active) label(">",281,y+6,color);
     }
 }
 }

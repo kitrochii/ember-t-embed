@@ -7,32 +7,32 @@
   <title>Ember — T-Embed CC1101 Flasher</title>
   <link rel="icon" href="docs/flame.png">
   <link rel="stylesheet" href="docs/site.css?v=033">
-  <script type="module" src="docs/site.js?v=033"></script>
+  <script type="module" src="docs/site.js?v=035"></script>
 </head>
 <body>
   <main>
     <header>
-      <h1>Ember <span>v0.3.4</span></h1>
+      <h1>Ember <span>v0.3.5</span></h1>
       <a href="https://github.com/kitrochii/ember-t-embed">GitHub ↗</a>
     </header>
     <p>LILYGO T-Embed CC1101 · 16 MB</p>
     <figure aria-label="Firmware previews">
-      <img id="screen" src="docs/home.gif" width="320" height="170" alt="Ember home screen">
+      <img id="screen" src="docs/home.gif?v=035" width="320" height="170" alt="Ember home screen">
       <figcaption>
         <button id="prev" aria-label="Previous preview">←</button>
         <output>Home</output>
         <button id="next" aria-label="Next preview">→</button>
       </figcaption>
     </figure>
-    <esp-web-install-button manifest="firmware/manifest.json?v=034">
+    <esp-web-install-button manifest="firmware/manifest.json?v=035">
       <button slot="activate" id="flash" disabled>Flash via USB</button>
       <span slot="unsupported">Open in desktop Chrome or Edge to flash via USB.</span>
       <span slot="not-allowed">USB flashing requires HTTPS.</span>
     </esp-web-install-button>
     <small>USB replaces the bootloader, partitions and settings.</small>
     <footer>
-      <a download href="firmware/Ember-T-Embed-CC1101-Launcher.bin?v=034">↓ Launcher .bin</a>
-      <a download href="firmware/Ember-T-Embed-CC1101-USB.bin?v=034">↓ Full .bin</a>
+      <a download href="firmware/Ember-T-Embed-CC1101-Launcher.bin?v=035">↓ Launcher .bin</a>
+      <a download href="firmware/Ember-T-Embed-CC1101-USB.bin?v=035">↓ Full .bin</a>
     </footer>
   </main>
 </body>
